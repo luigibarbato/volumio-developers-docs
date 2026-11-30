@@ -1,157 +1,77 @@
 ---
 sidebar_position: 2
-title: The Plugin Utility
+title: Write a plugin with the SDK
 ---
 
-## Writing a Plugin
+## Write a plugin with the SDK
 
-This document describes how to develop and submit a plugin for Volumio3. Please read the following chapters carefully.
+The [Volumio plugin SDK](https://github.com/volumio/volumio-plugin-sdk) creates a plugin, checks it against the [plugin rules](/plugins/submission-checklist), and installs it on a Volumio of your network. It runs on your computer: you don't need SSH or a clone of anything on the device.
 
-Volumio integrates a command line utility which automates and simplifies the process.
+You need:
 
-### Create your plugin
+- Node.js 20 or later (22 or later for `deploy` and `logs`)
+- A Volumio 4 device on the same network, to try the plugin
+- A GitHub account, to publish it
 
-The first step is cloning the [volumio-plugins-sources repository](https://github.com/volumio/volumio-plugins-sources) just head there and click "fork" on top right. This creates a fork of the plugins repository on your github account.
+### Before you write code
 
-The plugin helper utility allows you to easily create your own plugin, by providing tools for the main steps.
-Its functions are:
+Volumio keeps one plugin per function: one Spotify plugin, one Radio Paradise plugin. Look for your plugin's function in the [function registry](https://github.com/volumio/volumio-plugin-sdk/blob/main/registry/functions.json).
 
-```bash
+- A plugin already covers it: improve that plugin instead of writing a new one.
+- No function fits: propose the plugin in the [Plugins forum](https://community.volumio.com/c/plugins/53) before you write it. Say what it does and which services it calls.
 
-volumio plugin
-
-volumio plugin init
-
-volumio plugin refresh
-
-volumio plugin package
-
-volumio plugin submit
-
-volumio plugin install
-
-volumio plugin update
-
-```
-
-### volumio plugin init
-
-Call the utility with this command to create a new plugin from scratch. First
-of all it will copy the repository, then create the appropriate folder as
-specified by the user and prepare all the basic files, finally it will install
-your plugin locally. Here is a step by step example:
+### Create the plugin
 
 ```bash
-
-volumio@volumio:~$ volumio plugin init
-
-Welcome to the Volumio Plugin Creator!
-You have to decide which category your plugin belongs to, then you have to select
-a name for it, leave us the rest
-Warning: make meaningful choices, you cannot change them later!
-
-Creating a new plugin
-? volumio plugins folder non existent, please type your github username Ghembs
-cloning repo:
-git clone https://github.com/yourgithubname/volumio-plugins-sources.git
-Cloning into '/home/volumio/volumio-plugins-sources'...
-Done, please run command again
-
-volumio@volumio:~$ volumio plugin init
-
-Welcome to the Volumio Plugin Creator!
-You have to decide which category your plugin belongs to, then you have to select
-a name for it, leave us the rest ;)
-Warning: make meaningful choices, you cannot change them later!
-
-Creating a new plugin
-? Please select
-the Plugin Category
-  1) audio_interface
-  2) music_service
-  3) system_controller
-  4) system_hardware
-  5) user_interface
-  Answer: 1
-
+npx --package=@volumio/plugin-sdk volumio-plugin init my_plugin \
+  --id my_plugin --type music_service --function my-function \
+  --title "My plugin" --description "What it does, in one sentence"
 ```
 
+- `--id`: letters, digits and underscores, no hyphens. It is also the plugin's folder on the device.
+- `--type`: `music_service` for a source of music in Browse; otherwise `audio_interface`, `system_controller`, `system_hardware`, `user_interface` or `miscellanea`.
+- `--function`: the function's `id` in the registry.
+
+`init` writes a plugin that runs on today's Volumio and passes every check:
+
+| File | What it is |
+| --- | --- |
+| `volumio-plugin.json` | The manifest: id, version, function, permissions, system packages, hosts |
+| `index.js` | The plugin: the class Volumio creates and calls |
+| `UIConfig.json`, `config.json`, `i18n/` | The settings page, the saved values, the text in each language |
+| `install.sh`, `uninstall.sh` | Run as root when the plugin is installed and removed |
+| `test/` | Tests against a fake Volumio: `npm test` |
+| `AGENTS.md`, `VOLUMIO_API.md`, `CLAUDE.md` | Instructions for coding agents: see [Write a plugin with AI](/plugins/ai) |
+| `README.md`, `LICENSE` | What the plugin does and how to set it up; the licence (MIT by default) |
+
+A `music_service` also gets Browse, play and search, with placeholder tracks in `catalog.json` to replace with your service.
+
+You edit `volumio-plugin.json`, never the `name`, `version` or `volumio_info` of `package.json`: the build writes them from the manifest. `package.json` holds the dependencies and the scripts.
+
+### Check it
 
 ```bash
-Creating a new plugin
-? Please select
-the Plugin Category audio_interface
-? Please insert a name for your plugin test
-NAME: test CATEGORY: audio_interface
-Copying sample files
-? Please insert your name (Volumio Team)
-? Insert a brief description of your plugin (100 chars) test plugin
-Installing dependencies locally
-npm WARN test@1.0.0 No repository field.
-
-Congratulation, your plugin has been succesfully created!
-You can find it in: /home/volumio/volumio-plugins-sources/test
-
+npm test
+npx --package=@volumio/plugin-sdk volumio-plugin check .
 ```
-After you selected a category and a name for the plugin, it will ask for yours,
-(Volumio team is the default name), then for a description and finally it will
-create it and install it locally (/data/plugins/...).
 
-#### downloading/installing dependencies
+`check` runs the checks Volumio runs on every pull request. Each finding has a `fix:` line. Errors must be fixed; warnings and `todo` lines don't block. A plugin cannot switch a check off: inline `eslint-disable` comments, `# shellcheck disable` directives and `.shellcheckrc` are ignored.
 
-If you need npm packages for your plugin you might want to install the build-essential package to be able to download and compile packages using the node package manager (npm).
+### Try it on your Volumio
 
 ```bash
-
-volumio@volumio:~$ sudo apt-get install build-essential
-
-```
-You can now install package from npm by using the simple command npm install {package name}, e.g. npm install epoll
-
-### volumio plugin refresh
-
-Call the utility with this command if you worked on the source and you want a
- plugin to be updated locally (/data/plugins/...). You have to call it from an
-appropriate plugin folder, in the path of `volumio-plugins`.
-
-```bash
-volumio@volumio:~/volumio-plugins-sources/test$ volumio plugin refresh
-
-This command will copy all your plugin\'s file in the correspondent folder in data
-
-Updating the plugin in Data
-Plugin succesfully refreshed
-
+npx --package=@volumio/plugin-sdk volumio-plugin deploy volumio.local .
+npx --package=@volumio/plugin-sdk volumio-plugin logs volumio.local --seconds 30
 ```
 
-In order to have the refreshed files take effect restart the Volumio service.
+`deploy` builds the plugin, installs it on the device, starts it and prints what the device logged meanwhile. It exits with an error when the plugin did not start. A plugin already on the device is updated and keeps its settings; the device then reboots to load the new code, which stops the music for a minute or two. `logs` prints the device's log as it is written.
 
-```
-volumio vrestart
-```
+### Publish it
 
-### volumio plugin package
+Open a pull request: see [Publish your plugin](/plugins/plugin-publishing).
 
-Call the utility with this command if you want to create a package with the
-content of a plugin's folder. It will take care of npm dependencies and put the
-zip in the same folder.
+### Plugins written before the SDK
 
-```bash
-volumio@volumio:~/volumio-plugins-sources/test$ volumio plugin package
+A plugin with only a `package.json` keeps working. `check` reads it as it is: the fields only the manifest has, `function` and `permissions`, show as `todo`. Moving it to `volumio-plugin.json` is optional for now.
 
-This command will create a package with your plugin
-
-Compressing the plugin
-No modules found, running "npm install"
-npm WARN test@1.0.0 No repository field.
-Plugin succesfully compressed
-
-```
-You can find more details below about the zip file and the contents you must
-have in your plugin's folder
-
-### volumio plugin submit
-
-Call this command from your plugin direcctory when you want to submit your plugin to the plugins store.
-
-Please refer to the [Plugin Publishing Section](/plugins/plugin-publishing)
+The `volumio plugin` utility on the device still installs and refreshes a plugin for testing. Don't use `volumio plugin submit`: publishing now goes through a pull request.

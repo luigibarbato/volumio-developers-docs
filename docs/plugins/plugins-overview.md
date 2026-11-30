@@ -10,6 +10,12 @@ Volumio introduces the concept of plugins to expand its functionality, and allow
 
 We've worked hard to create a standardized layout to make it easier to develop any kind of plugins. And, more importantly, we strive to offer Volumio users a flawless experience by validating and testing each plugin before it's published on Volumio's plugin store.
 
+:::tip Start here
+1. Read the [plugin rules](/plugins/submission-checklist).
+2. [Write a plugin with the SDK](/plugins/writing-a-plugin), or [with AI](/plugins/ai).
+3. [Publish it](/plugins/plugin-publishing) with a pull request.
+:::
+
 ## What is plugin ?
 
 A plugin is meant to add one specific functionality.
@@ -41,7 +47,7 @@ To enable the beta channel go to: http://{yourvolumioaddress}/dev and click "Plu
 
 ## Technical overview of a plugin
 
-It is provided as zip file which contains all needed files for it to work, either directly included in the zip file or available via a an install script that will download them automatically.
+It is provided as a zip file that contains everything it needs to work. Volumio's CI builds the zip from the plugin's source, one for each architecture; the install script may only add system packages from APT.
 
 Plugins are installed at
 
@@ -101,13 +107,17 @@ User interface plugins are meant to allow external communication to Volumio. Dev
 * On screen keyboards
 * Touch displayes
 
+#### miscellanea
+
+Plugins that fit no other category.
+
 
 ## What features can be added
 
 This features could be miscellaneous, such as new online music provider, new radio stream, management of the GPIO (for supported devices), various DSP, display and plenty of other useful things ! The only limitation is your imagination !
 
 :::tip
-A good way to understand how a plugin is made and find inspiration for your own developement is to browse the [plugin sources repository](https://github.com/volumio/volumio-plugins-sources)
+A good way to understand how a plugin is made and find inspiration for your own developement is to browse the [plugin sources repository](https://github.com/volumio/volumio-plugins-sources-bookworm)
 :::
 
 
